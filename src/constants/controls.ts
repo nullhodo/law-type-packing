@@ -1,4 +1,4 @@
-import { LAW_SECTIONS } from "../core/lawText";
+import { TEXT_SCOPES, getRepeatCount } from "../core/lawText";
 import type { ControlKey, SketchParameters } from "../types/sketch";
 import { FONTS } from "./parameters";
 
@@ -17,12 +17,13 @@ export interface SliderControl extends ControlBase {
   step: number;
   /** ランダム実行で使う範囲。省略時はスライダーと同じ */
   randomRange?: [number, number];
-  format: (value: number) => string;
+  format: (value: number, params: SketchParameters) => string;
 }
 
 export interface ChoiceControl extends ControlBase {
   kind: "choice" | "select";
-  options: { value: string; label: string }[];
+  /** groupが同じ選択肢を、1つの見出しにまとめる */
+  options: { value: string; label: string; group?: string }[];
 }
 
 export interface ToggleControl extends ControlBase {
@@ -52,14 +53,12 @@ const CONTROL_GROUPS: ControlGroup[] = [
         kind: "select",
         key: "textScope",
         label: "範囲",
-        tooltip: "日本国憲法のどの部分を使うか",
-        options: [
-          { value: "all", label: "全文" },
-          ...LAW_SECTIONS.map(({ id, title }) => ({
-            value: id,
-            label: title,
-          })),
-        ],
+        tooltip: "どの法令の、どの条文を使うか",
+        options: TEXT_SCOPES.map(({ id, label, lawTitle }) => ({
+          value: id,
+          label,
+          group: lawTitle,
+        })),
       },
       {
         kind: "select",
@@ -104,10 +103,10 @@ const CONTROL_GROUPS: ControlGroup[] = [
         label: "繰り返し",
         tooltip: "条文を何回続けて流すか。増やすほど文字が小さくなる",
         min: 1,
-        max: 4,
+        max: 20,
         step: 1,
-        randomRange: [1, 2],
-        format: (value) => `${value} 回`,
+        randomRange: [1, 4],
+        format: (_, params) => `${getRepeatCount(params)} 回`,
         isVisible: isLines,
       },
       {

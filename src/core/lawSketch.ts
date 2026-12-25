@@ -14,6 +14,7 @@ import {
   filterKanji,
   filterPunctuation,
   getLawCharacters,
+  getRepeatCount,
 } from "./lawText";
 import { type CircleRow, layoutLines } from "./lineLayout";
 import { type GlyphRasterizer, packGlyphs } from "./packingLayout";
@@ -266,7 +267,7 @@ export class LawSketch {
 
     if (params.layoutMode === "lines") {
       const repeated = Array.from(
-        { length: params.repeatCount },
+        { length: getRepeatCount(params) },
         () => characters,
       ).flat();
       const layout = layoutLines(

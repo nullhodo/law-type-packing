@@ -43,6 +43,11 @@ function getVerticalOffset(character: string): [number, number] {
   return [0, 0];
 }
 
+/** 縦書きで横に倒す約物の角度を返す */
+function getVerticalRotation(character: string): number {
+  return /[「」『』（）〔〕ー―]/.test(character) ? Math.PI / 2 : 0;
+}
+
 /** 指定した範囲の文字を描く。背景は塗らない */
 export function drawGlyphs(
   context: CanvasRenderingContext2D,
@@ -78,10 +83,13 @@ export function drawGlyphs(
     context.fillStyle = colors[glyph.role];
     const x = centerX + glyph.x * radius;
     const y = centerY + glyph.y * radius;
-    if (glyph.rotation !== 0) {
+    const rotation = isVertical
+      ? getVerticalRotation(glyph.character)
+      : glyph.rotation;
+    if (rotation !== 0) {
       context.save();
       context.translate(x, y);
-      context.rotate(glyph.rotation);
+      context.rotate(rotation);
       context.fillText(glyph.character, 0, size * BASELINE_OFFSET);
       context.restore();
     } else {
@@ -163,8 +171,11 @@ export function buildSvg(
       : [0, 0];
     const x = centerX + glyph.x * radius;
     const y = centerY + glyph.y * radius;
-    const rotate = glyph.rotation
-      ? ` transform="rotate(${round((glyph.rotation * 180) / Math.PI)} ${round(x)} ${round(y)})"`
+    const rotation = isVertical
+      ? getVerticalRotation(glyph.character)
+      : glyph.rotation;
+    const rotate = rotation
+      ? ` transform="rotate(${round((rotation * 180) / Math.PI)} ${round(x)} ${round(y)})"`
       : "";
     return `<text x="${round(x + offsetX * size)}" y="${round(y + (offsetY + BASELINE_OFFSET) * size)}" font-size="${round(size)}" fill="${colors[glyph.role]}"${rotate}>${glyph.character}</text>`;
   });

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import {
+  type ChoiceControl,
   type Control,
   type ControlGroup,
   getControlGroup,
@@ -30,6 +31,26 @@ const GROUP_ICONS: Record<ControlGroup["id"], LucideIcon> = {
   motion: SparklesIcon,
 };
 
+type ChoiceOption = ChoiceControl["options"][number];
+
+/** 選択肢を、並び順のまま見出しごとに分ける */
+function groupOptions(options: ChoiceOption[]) {
+  const groups: { group?: string; options: ChoiceOption[] }[] = [];
+  for (const option of options) {
+    const last = groups[groups.length - 1];
+    if (last && last.group === option.group) last.options.push(option);
+    else groups.push({ group: option.group, options: [option] });
+  }
+  return groups;
+}
+
+/** 選択欄の1項目を表示する */
+const renderOption = ({ value, label }: ChoiceOption) => (
+  <option key={value} value={value}>
+    {label}
+  </option>
+);
+
 /** 1つのパラメータを、種類に合った入力欄で表示する */
 const ControlField: React.FC<{
   control: Control;
@@ -46,7 +67,7 @@ const ControlField: React.FC<{
       <RangeSlider
         label={label}
         value={value as number}
-        display={control.format(value as number)}
+        display={control.format(value as number, params)}
         min={control.min}
         max={control.max}
         step={control.step}
@@ -85,11 +106,15 @@ const ControlField: React.FC<{
           onChange={(event) => setValue(event.target.value)}
           className="bg-white/70 border border-gray-300/80 rounded px-2 py-1 text-xs text-gray-900 cursor-pointer w-56"
         >
-          {control.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          {groupOptions(control.options).map(({ group, options }) =>
+            group ? (
+              <optgroup key={group} label={group}>
+                {options.map(renderOption)}
+              </optgroup>
+            ) : (
+              options.map(renderOption)
+            ),
+          )}
         </select>
       </label>
     );

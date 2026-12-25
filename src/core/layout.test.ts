@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { PlacedGlyph } from "../types/sketch";
 import { createSeededRandom } from "../utils/random";
 import { getCircle } from "./glyphRenderer";
-import { LAW_SECTIONS, filterKanji, getLawCharacters } from "./lawText";
+import {
+  TEXT_SCOPES,
+  filterKanji,
+  getLawCharacters,
+  getRepeatCount,
+} from "./lawText";
 import { layoutLines } from "./lineLayout";
 import {
   type GlyphRasterizer,
@@ -10,7 +15,7 @@ import {
   packGlyphs,
 } from "./packingLayout";
 
-const SCOPES = ["all", ...LAW_SECTIONS.map(({ id }) => id)];
+const SCOPES = TEXT_SCOPES.map(({ id }) => id);
 
 /** 文字の並びを、比べやすい文字列に戻す */
 const joinCharacters = (glyphs: { character: string }[]) =>
@@ -28,6 +33,31 @@ describe("条文", () => {
   });
 });
 
+describe("憲法以外の条文", () => {
+  it("民法709条は法令名で始まり、役割が付く", () => {
+    const characters = getLawCharacters("civil-709");
+    const textOf = (role: string) =>
+      joinCharacters(characters.filter((item) => item.role === role));
+    expect(joinCharacters(characters)).toBe(
+      "民法第七百九条故意又は過失によって他人の権利又は法律上保護される利益を侵害した者は、これによって生じた損害を賠償する責任を負う。",
+    );
+    expect(textOf("heading")).toBe("民法第七百九条");
+    expect(textOf("subject")).toBe("他人者");
+    expect(textOf("norm")).toBe("責任を負う");
+  });
+
+  it("範囲のIDは重複しない", () => {
+    expect(new Set(SCOPES).size).toBe(SCOPES.length);
+  });
+
+  it("長い条文では、繰り返しの回数を抑える", () => {
+    expect(getRepeatCount({ textScope: "all", repeatCount: 20 })).toBe(4);
+    expect(
+      getRepeatCount({ textScope: "civil-709", repeatCount: 20 }),
+    ).toBe(20);
+  });
+});
+
 describe("改行", () => {
   it.each(SCOPES)("%s: 全文字が順番どおり円に収まる", (scope) => {
     const characters = getLawCharacters(scope);
@@ -35,7 +65,7 @@ describe("改行", () => {
       const { glyphs } = layoutLines(characters, 1.08, direction);
       expect(joinCharacters(glyphs)).toBe(joinCharacters(characters));
       for (const { x, y, size, character } of glyphs) {
-        const isPunctuation = /[、。]/.test(character);
+        const isPunctuation = /[、。（）]/.test(character);
         // 句読点は枠の右半分や下半分が空白なので、中心だけを見る
         const half = isPunctuation ? 0 : size / 2;
         expect(
