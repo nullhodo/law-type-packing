@@ -1,6 +1,6 @@
 # Law Type Packing
 
-日本国憲法の条文を、円の形に組む p5.js スケッチ
+日本国憲法や民法などの条文を、円の形に組む p5.js スケッチ
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![p5.js](https://img.shields.io/badge/p5.js-1.x-ED225D?logo=p5dotjs&logoColor=white)
@@ -24,7 +24,7 @@
 プログラムのソースコードを図形の形に改行した T シャツのデザインを、法律の条文で作る
 
 - 改行: 条文を一字も欠かさず、円の輪郭に沿って改行する。横書きと縦書きがある
-- パッキング: 条文の順に、大きい文字から円の中へ詰める
+- パッキング: 条文の順に、大きい文字から円の中へ詰める。「口」の中のように線で閉じた部分 (カウンター) は、初期設定では空けておく
 - 色分け: ソースコードの構文の色分けのように、条番号・主体 (国民、国会など)・規範 (してはならない、保障するなど) の色を変える
 - 範囲は全文、前文、第一章から第十一章まで選べる
 
@@ -34,7 +34,7 @@
 - パッキング: 文字の形を格子に写し、重ならない位置を探す。結果はシード値だけで決まる
 - 描画: p5.js 1.x、画面: React / Jotai / Tailwind CSS、動画: WebCodecs + mp4-muxer
 
-条文は [e-Gov 法令検索](https://laws.e-gov.go.jp/law/321CONSTITUTION) の API から取得し、`src/data/constitution.json` に保存している
+条文は [e-Gov 法令検索](https://laws.e-gov.go.jp/) の API から取得し、`src/data/laws.json` に保存している。使う法令と条は `scripts/fetch-law.mjs` の `LAWS` で決め、`pnpm law` で取得し直す
 
 ## 3. 構造
 
