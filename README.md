@@ -37,6 +37,8 @@
 
 条文は [e-Gov 法令検索](https://laws.e-gov.go.jp/) の API から取得し、`src/data/laws.json` に保存している。使う法令と条は `scripts/fetch-law.mjs` の `LAWS` で決め、`pnpm law` で取得し直す
 
+書体は Google Fonts から読み込む Shippori Mincho、Noto Sans JP、Zen Maru Gothic、DotGothic16 で、いずれも [SIL Open Font License 1.1](https://github.com/google/fonts/tree/main/ofl) で配布されている
+
 ## 3. 構造
 
 ```text
