@@ -268,6 +268,24 @@ const CONTROL_GROUPS: ControlGroup[] = [
         format: (value) => `${Math.round(value * 100)}%`,
         isVisible: (params) => params.pointerEnabled,
       },
+      {
+        kind: "toggle",
+        key: "burstEnabled",
+        label: "クリックで飛び散る",
+        tooltip:
+          "クリックした場所から文字が飛び散り、しばらくして元に戻る",
+      },
+      {
+        kind: "slider",
+        key: "burstStrength",
+        label: "飛び散る強さ",
+        tooltip: "クリックしたとき、文字が飛ぶ勢い",
+        min: 0.1,
+        max: 1,
+        step: 0.05,
+        format: (value) => `${Math.round(value * 100)}%`,
+        isVisible: (params) => params.burstEnabled,
+      },
     ],
   },
 ];

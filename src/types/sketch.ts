@@ -61,6 +61,8 @@ export interface SketchParameters {
   pointerEnabled: boolean;
   pointerRadius: number;
   pointerStrength: number;
+  burstEnabled: boolean;
+  burstStrength: number;
   randomSeedValue: number;
 }
 

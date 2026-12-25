@@ -69,6 +69,8 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
   pointerEnabled: true,
   pointerRadius: 0.6,
   pointerStrength: 0.5,
+  burstEnabled: true,
+  burstStrength: 0.5,
   randomSeedValue: 19470503,
 };
 
@@ -93,6 +95,8 @@ export const DEFAULT_RANDOM_TARGETS: RandomTargets = {
   pointerEnabled: false,
   pointerRadius: false,
   pointerStrength: false,
+  burstEnabled: false,
+  burstStrength: false,
   paletteColors: true,
 };
 

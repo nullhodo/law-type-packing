@@ -54,4 +54,27 @@ describe("カーソルによる動き", () => {
     field.update(glyphs, settings, 61 * FRAME_MS);
     expect(field.displace(glyphs)[0].x).toBeCloseTo(before, 2);
   });
+
+  it("クリックで離れる向きに回りながら飛び、元の位置と角度に戻る", () => {
+    const glyphs = [buildGlyph(0.2, 0), buildGlyph(-0.2, 0)];
+    const field = new PointerField();
+    const released = { ...settings, position: null };
+    let now = 0;
+    const run = (frames: number) => {
+      for (let frame = 0; frame < frames; frame++) {
+        now += FRAME_MS;
+        field.update(glyphs, released, now);
+      }
+    };
+    run(1);
+    field.burst(0, 0, 1);
+    run(20);
+    const [right, left] = field.displace(glyphs);
+    expect(right.x).toBeGreaterThan(0.4);
+    expect(left.x).toBeLessThan(-0.4);
+    expect(right.rotation).not.toBe(0);
+    run(600);
+    expect(field.region).toBeNull();
+    expect(field.displace(glyphs)).toBe(glyphs);
+  });
 });

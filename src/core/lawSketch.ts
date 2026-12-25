@@ -264,28 +264,48 @@ export class LawSketch {
       this.pointer = null;
     };
     container.addEventListener("pointermove", track, { signal });
-    container.addEventListener("pointerdown", track, { signal });
+    container.addEventListener(
+      "pointerdown",
+      (event) => {
+        track(event);
+        if (event.button === 0) this.burstAtPointer();
+      },
+      { signal },
+    );
     container.addEventListener("pointerleave", release, { signal });
     container.addEventListener("pointercancel", release, { signal });
   }
 
-  /** カーソルに押された文字の動きを、今の時刻まで進める */
-  private updatePointerField(params: SketchParameters): void {
+  /** カーソルの位置を、円の中心を原点、半径を1とする座標で返す */
+  private getPointerPosition(params: SketchParameters) {
+    if (!this.pointer) return null;
     const { centerX, centerY, radius } = getCircle(
       this.instance.width,
       this.instance.height,
       params.circleScale,
     );
+    return {
+      x: (this.pointer.x - centerX) / radius,
+      y: (this.pointer.y - centerY) / radius,
+    };
+  }
+
+  /** クリックした場所から文字を飛び散らせる */
+  private burstAtPointer(): void {
+    const params = this.callbacks.getParams();
+    const position = this.getPointerPosition(params);
+    if (!position || !params.burstEnabled) return;
+    this.pointerField.burst(position.x, position.y, params.burstStrength);
+  }
+
+  /** カーソルやクリックによる文字の動きを、今の時刻まで進める */
+  private updatePointerField(params: SketchParameters): void {
     this.pointerField.update(
       this.glyphs,
       {
-        position:
-          this.pointer && params.pointerEnabled
-            ? {
-                x: (this.pointer.x - centerX) / radius,
-                y: (this.pointer.y - centerY) / radius,
-              }
-            : null,
+        position: params.pointerEnabled
+          ? this.getPointerPosition(params)
+          : null,
         radius: params.pointerRadius,
         strength: params.pointerStrength,
       },

@@ -93,19 +93,24 @@ export function drawGlyphs(
     context.fillStyle = colors[glyph.role];
     const x = centerX + shiftedX * radius;
     const y = centerY + shiftedY * radius;
-    const rotation = isVertical
-      ? getVerticalRotation(glyph.character)
-      : glyph.rotation;
+    const rotation =
+      glyph.rotation +
+      (field?.angle[index] ?? 0) +
+      (isVertical ? getVerticalRotation(glyph.character) : 0);
+    const [offsetX, offsetY] = isVertical
+      ? getVerticalOffset(glyph.character)
+      : [0, 0];
     if (rotation !== 0) {
       context.save();
       context.translate(x, y);
       context.rotate(rotation);
-      context.fillText(glyph.character, 0, size * BASELINE_OFFSET);
+      context.fillText(
+        glyph.character,
+        offsetX * size,
+        (offsetY + BASELINE_OFFSET) * size,
+      );
       context.restore();
     } else {
-      const [offsetX, offsetY] = isVertical
-        ? getVerticalOffset(glyph.character)
-        : [0, 0];
       context.fillText(
         glyph.character,
         x + offsetX * size,
@@ -239,9 +244,9 @@ export function buildSvg(
       : [0, 0];
     const x = centerX + glyph.x * radius;
     const y = centerY + glyph.y * radius;
-    const rotation = isVertical
-      ? getVerticalRotation(glyph.character)
-      : glyph.rotation;
+    const rotation =
+      glyph.rotation +
+      (isVertical ? getVerticalRotation(glyph.character) : 0);
     const rotate = rotation
       ? ` transform="rotate(${round((rotation * 180) / Math.PI)} ${round(x)} ${round(y)})"`
       : "";
