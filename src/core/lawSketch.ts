@@ -40,6 +40,7 @@ const LAYOUT_KEYS: (keyof SketchParameters)[] = [
   "glyphGap",
   "rotationRange",
   "kanjiOnly",
+  "avoidCounters",
   "fontKey",
   "randomSeedValue",
 ];

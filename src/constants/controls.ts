@@ -177,6 +177,14 @@ const CONTROL_GROUPS: ControlGroup[] = [
         isVisible: isPacking,
       },
       {
+        kind: "toggle",
+        key: "avoidCounters",
+        label: "囲まれた部分を空ける",
+        tooltip:
+          "「口」の中のように、線で閉じた部分 (カウンター) に文字を入れない",
+        isVisible: isPacking,
+      },
+      {
         kind: "slider",
         key: "circleScale",
         label: "円の大きさ",

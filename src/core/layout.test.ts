@@ -4,7 +4,11 @@ import { createSeededRandom } from "../utils/random";
 import { getCircle } from "./glyphRenderer";
 import { LAW_SECTIONS, filterKanji, getLawCharacters } from "./lawText";
 import { layoutLines } from "./lineLayout";
-import { type GlyphRasterizer, packGlyphs } from "./packingLayout";
+import {
+  type GlyphRasterizer,
+  findCounters,
+  packGlyphs,
+} from "./packingLayout";
 
 const SCOPES = ["all", ...LAW_SECTIONS.map(({ id }) => id)];
 
@@ -78,6 +82,7 @@ describe("パッキング", () => {
     return {
       solid: buildSquare(half),
       padded: buildSquare(half + Math.ceil(gap)),
+      counters: new Int16Array(0),
     };
   };
   const pack = (seed: number): PlacedGlyph[] => [
@@ -88,6 +93,7 @@ describe("パッキング", () => {
         smallestGlyph: 0.04,
         glyphGap: 0.004,
         rotationRange: 0,
+        avoidCounters: true,
       },
       rasterizeSquare,
       createSeededRandom(seed),
@@ -114,6 +120,76 @@ describe("パッキング", () => {
         );
       }
     });
+  });
+
+  it("閉じた部分だけをカウンターとみなす", () => {
+    /** #を塗ったマスとして、相対位置の配列にする */
+    const parse = (rows: string[]) =>
+      Int16Array.from(
+        rows.flatMap((text, row) =>
+          [...text].flatMap((mark, column) =>
+            mark === "#" ? [column - 3, row - 3] : [],
+          ),
+        ),
+      );
+    const closed = ["......", ".####.", ".#..#.", ".#..#.", ".####."];
+    const open = ["......", ".####.", ".#..#.", ".#....", ".####."];
+    expect([...findCounters(parse(closed), 6)]).toEqual([
+      -1, -1, 0, -1, -1, 0, 0, 0,
+    ]);
+    expect(findCounters(parse(open), 6)).toHaveLength(0);
+  });
+
+  it("カウンターを空ける設定で、枠の中に文字が入らない", () => {
+    /** 文字を「口」の形の枠とみなす写し方 */
+    const rasterizeFrame: GlyphRasterizer = (_, size, __, gap) => {
+      const half = Math.floor(size / 2);
+      const { solid, padded } = rasterizeSquare("口", size, 0, gap);
+      const thickness = Math.max(1, Math.floor(size * 0.1));
+      const isInside = (cells: Int16Array, index: number) =>
+        Math.max(
+          Math.abs(cells[index - (index % 2)]),
+          Math.abs(cells[index - (index % 2) + 1]),
+        ) <=
+        half - thickness;
+      const frame = solid.filter((_, index) => !isInside(solid, index));
+      return {
+        solid: frame,
+        padded: padded.filter((_, index) => !isInside(padded, index)),
+        counters: findCounters(frame, 2 * half + 4),
+      };
+    };
+    const countNested = (avoidCounters: boolean) => {
+      const glyphs = [
+        ...packGlyphs(
+          [{ character: "口", role: "body" }],
+          {
+            largestGlyph: 0.4,
+            smallestGlyph: 0.04,
+            glyphGap: 0.004,
+            rotationRange: 0,
+            avoidCounters,
+          },
+          rasterizeFrame,
+          createSeededRandom(3),
+          300,
+        ),
+      ];
+      return glyphs.filter((inner, index) =>
+        glyphs
+          .slice(0, index)
+          .some(
+            (outer) =>
+              Math.max(
+                Math.abs(inner.x - outer.x),
+                Math.abs(inner.y - outer.y),
+              ) <
+              outer.size / 2,
+          ),
+      ).length;
+    };
+    expect(countNested(true)).toBe(0);
+    expect(countNested(false)).toBeGreaterThan(0);
   });
 
   it("同じシードなら同じ配置になる", () => {

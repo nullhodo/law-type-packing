@@ -21,6 +21,8 @@ export interface GlyphFootprint {
   solid: Int16Array;
   /** すき間の分だけ太らせた形 */
   padded: Int16Array;
+  /** 「口」の中のように、線で閉じた部分 (カウンター) */
+  counters: Int16Array;
 }
 
 /** 文字を指定の大きさと角度で格子に写す */
@@ -38,6 +40,8 @@ interface PackingOptions {
   glyphGap: number;
   /** 傾ける最大の角度 (度) */
   rotationRange: number;
+  /** カウンターにほかの文字を入れない */
+  avoidCounters: boolean;
 }
 
 /** 円の外側を埋まった状態にした格子を作る */
@@ -141,6 +145,64 @@ function collides(
   return false;
 }
 
+/** 指定の位置に置いた形のマスを、埋まった状態にする */
+function occupy(
+  occupancy: Uint8Array,
+  gridSize: number,
+  cells: Int16Array,
+  centerColumn: number,
+  centerRow: number,
+): void {
+  for (let index = 0; index < cells.length; index += 2) {
+    const row = centerRow + cells[index + 1];
+    occupancy[row * gridSize + centerColumn + cells[index]] = 1;
+  }
+}
+
+/** 塗られたマスで閉じ込められ、外側とつながらないマスを集める */
+export function findCounters(
+  solid: Int16Array,
+  sideLength: number,
+): Int16Array {
+  const half = sideLength / 2;
+  const visited = new Uint8Array(sideLength * sideLength);
+  for (let index = 0; index < solid.length; index += 2) {
+    visited[(solid[index + 1] + half) * sideLength + solid[index] + half] =
+      1;
+  }
+  // 外周から上下左右にたどれるマスは、外側とつながっている
+  const stack: number[] = [];
+  const visit = (cell: number) => {
+    if (visited[cell] === 1) return;
+    visited[cell] = 1;
+    stack.push(cell);
+  };
+  const last = sideLength - 1;
+  for (let offset = 0; offset < sideLength; offset++) {
+    visit(offset);
+    visit(last * sideLength + offset);
+    visit(offset * sideLength);
+    visit(offset * sideLength + last);
+  }
+  for (let cell = stack.pop(); cell !== undefined; cell = stack.pop()) {
+    const column = cell % sideLength;
+    if (column > 0) visit(cell - 1);
+    if (column < last) visit(cell + 1);
+    if (cell >= sideLength) visit(cell - sideLength);
+    if (cell < last * sideLength) visit(cell + sideLength);
+  }
+  const counters: number[] = [];
+  for (let cell = 0; cell < visited.length; cell++) {
+    if (visited[cell] === 0) {
+      counters.push(
+        (cell % sideLength) - half,
+        Math.floor(cell / sideLength) - half,
+      );
+    }
+  }
+  return Int16Array.from(counters);
+}
+
 /**
  * 大きい文字から順に、条文の並びのまま円の中へ詰める。
  * 1文字置くごとに中断できるので、計算を複数のフレームに分けられる
@@ -195,7 +257,7 @@ export function* packGlyphs(
       const source = characters[nextCharacter % characters.length];
       const rotation =
         ((random() * 2 - 1) * options.rotationRange * Math.PI) / 180;
-      const { solid, padded } = rasterize(
+      const { solid, padded, counters } = rasterize(
         source.character,
         size,
         rotation,
@@ -207,12 +269,17 @@ export function* packGlyphs(
         const cell = candidates[Math.floor(random() * candidateCount)];
         const column = cell % gridSize;
         const row = Math.floor(cell / gridSize);
-        if (collides(occupancy, gridSize, padded, column, row)) continue;
+        if (
+          collides(occupancy, gridSize, padded, column, row) ||
+          (options.avoidCounters &&
+            collides(occupancy, gridSize, counters, column, row))
+        ) {
+          continue;
+        }
 
-        for (let index = 0; index < solid.length; index += 2) {
-          occupancy[
-            (row + solid[index + 1]) * gridSize + column + solid[index]
-          ] = 1;
+        occupy(occupancy, gridSize, solid, column, row);
+        if (options.avoidCounters) {
+          occupy(occupancy, gridSize, counters, column, row);
         }
         yield {
           ...source,

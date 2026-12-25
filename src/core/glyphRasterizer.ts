@@ -1,5 +1,9 @@
 import { BASELINE_OFFSET } from "../constants/parameters";
-import type { GlyphFootprint, GlyphRasterizer } from "./packingLayout";
+import {
+  type GlyphFootprint,
+  type GlyphRasterizer,
+  findCounters,
+} from "./packingLayout";
 
 const ALPHA_THRESHOLD = 60;
 
@@ -52,7 +56,11 @@ export function createGlyphRasterizer(
     context.fillText(character, 0, baseline);
     const solid = readCells(sideLength);
     context.strokeText(character, 0, baseline);
-    const footprint = { solid, padded: readCells(sideLength) };
+    const footprint = {
+      solid,
+      padded: readCells(sideLength),
+      counters: findCounters(solid, sideLength),
+    };
     if (rotation === 0) cache.set(cacheKey, footprint);
     return footprint;
   };

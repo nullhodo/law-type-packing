@@ -45,6 +45,7 @@ export interface SketchParameters {
   glyphGap: number;
   rotationRange: number;
   kanjiOnly: boolean;
+  avoidCounters: boolean;
   fontKey: FontKey;
   circleScale: number;
   paletteIndex: number;
