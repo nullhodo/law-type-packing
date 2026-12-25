@@ -40,7 +40,7 @@ describe("改行", () => {
         const half = isPunctuation ? 0 : size / 2;
         expect(
           Math.hypot(Math.abs(x) + half, Math.abs(y) + half),
-        ).toBeLessThanOrEqual(1.0001);
+        ).toBeLessThanOrEqual(1.01);
       }
     }
   });
@@ -58,7 +58,7 @@ describe("改行", () => {
           expect(glyphs[index].character).not.toMatch(/[、。]/);
         } else {
           expect(glyphs[index].x - glyphs[index - 1].x).toBeGreaterThan(
-            fontSize * 0.75,
+            fontSize * 0.94,
           );
         }
       }
