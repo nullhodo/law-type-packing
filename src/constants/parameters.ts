@@ -17,10 +17,26 @@ export const FONTS: Record<
   FontKey,
   { label: string; family: string; weight: number }
 > = {
-  mincho: { label: "明朝", family: "Shippori Mincho", weight: 800 },
-  gothic: { label: "ゴシック", family: "Noto Sans JP", weight: 700 },
-  round: { label: "丸ゴシック", family: "Zen Maru Gothic", weight: 700 },
-  dot: { label: "ドット", family: "DotGothic16", weight: 400 },
+  mincho: {
+    label: "明朝 (Shippori Mincho)",
+    family: "Shippori Mincho",
+    weight: 800,
+  },
+  gothic: {
+    label: "ゴシック (Noto Sans JP)",
+    family: "Noto Sans JP",
+    weight: 700,
+  },
+  round: {
+    label: "丸ゴシック (Zen Maru Gothic)",
+    family: "Zen Maru Gothic",
+    weight: 700,
+  },
+  dot: {
+    label: "ドット (DotGothic16)",
+    family: "DotGothic16",
+    weight: 400,
+  },
 };
 
 /** 文字枠の中心からベースラインまでの距離 (文字サイズに対する比) */
