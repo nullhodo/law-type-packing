@@ -50,6 +50,9 @@ export const DEFAULT_PARAMETERS: SketchParameters = {
   grainIntensity: 0.2,
   revealEnabled: true,
   revealMs: 4000,
+  pointerEnabled: true,
+  pointerRadius: 0.6,
+  pointerStrength: 0.5,
   randomSeedValue: 19470503,
 };
 
@@ -71,6 +74,9 @@ export const DEFAULT_RANDOM_TARGETS: RandomTargets = {
   grainIntensity: false,
   revealEnabled: false,
   revealMs: false,
+  pointerEnabled: false,
+  pointerRadius: false,
+  pointerStrength: false,
   paletteColors: true,
 };
 

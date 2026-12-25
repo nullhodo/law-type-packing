@@ -6,6 +6,7 @@ import { isFontReady, loadFont } from "./fontLoader";
 import { createGlyphRasterizer } from "./glyphRasterizer";
 import {
   buildSvg,
+  drawDisplacedGlyphs,
   drawGlyphs,
   drawGrain,
   getCircle,
@@ -18,6 +19,7 @@ import {
 } from "./lawText";
 import { type CircleRow, layoutLines } from "./lineLayout";
 import { type GlyphRasterizer, packGlyphs } from "./packingLayout";
+import { PointerField } from "./pointerField";
 import { VideoRecorder } from "./recorder";
 import {
   getLoopFrameCount,
@@ -85,6 +87,11 @@ export class LawSketch {
   private drawnCount = 0;
   private readonly rasterizers = new Map<string, GlyphRasterizer>();
 
+  private readonly pointerField = new PointerField();
+  /** キャンバス上のカーソルの位置 (CSSピクセル) */
+  private pointer: { x: number; y: number } | null = null;
+  private readonly pointerListeners = new AbortController();
+
   private cycleStartMs = 0;
   private frozenElapsedMs: number | null = null;
   private recordingStartMs = 0;
@@ -112,10 +119,12 @@ export class LawSketch {
       };
       p.draw = () => this.draw();
     }, container);
+    this.listenToPointer(container);
   }
 
   /** p5を片付ける */
   remove(): void {
+    this.pointerListeners.abort();
     this.instance.remove();
   }
 
@@ -204,7 +213,7 @@ export class LawSketch {
     context.fillRect(0, 0, width, height);
     drawGlyphs(
       context,
-      this.glyphs,
+      this.pointerField.displace(this.glyphs),
       0,
       this.getVisibleCount(params, elapsedMs),
       params,
@@ -225,10 +234,9 @@ export class LawSketch {
     await loadFont(params.fontKey);
     this.finishLayout(params);
     return buildSvg(
-      this.glyphs.slice(
-        0,
-        this.getVisibleCount(params, this.getElapsedMs()),
-      ),
+      this.pointerField
+        .displace(this.glyphs)
+        .slice(0, this.getVisibleCount(params, this.getElapsedMs())),
       params,
       width,
       height,
@@ -243,6 +251,46 @@ export class LawSketch {
           this.recordingStartMs,
         )
       : performance.now();
+  }
+
+  /** カーソルや指の位置を追う。操作パネルの上にあるときは、離れたとみなす */
+  private listenToPointer(container: HTMLElement): void {
+    const { signal } = this.pointerListeners;
+    const track = ({ clientX, clientY }: PointerEvent) => {
+      const { left, top } = container.getBoundingClientRect();
+      this.pointer = { x: clientX - left, y: clientY - top };
+    };
+    const release = () => {
+      this.pointer = null;
+    };
+    container.addEventListener("pointermove", track, { signal });
+    container.addEventListener("pointerdown", track, { signal });
+    container.addEventListener("pointerleave", release, { signal });
+    container.addEventListener("pointercancel", release, { signal });
+  }
+
+  /** カーソルに押された文字の動きを、今の時刻まで進める */
+  private updatePointerField(params: SketchParameters): void {
+    const { centerX, centerY, radius } = getCircle(
+      this.instance.width,
+      this.instance.height,
+      params.circleScale,
+    );
+    this.pointerField.update(
+      this.glyphs,
+      {
+        position:
+          this.pointer && params.pointerEnabled
+            ? {
+                x: (this.pointer.x - centerX) / radius,
+                y: (this.pointer.y - centerY) / radius,
+              }
+            : null,
+        radius: params.pointerRadius,
+        strength: params.pointerStrength,
+      },
+      this.now(),
+    );
   }
 
   /** キャンバスを画面の大きさに合わせる */
@@ -263,6 +311,7 @@ export class LawSketch {
     this.glyphs = [];
     this.rows = [];
     this.packer = null;
+    this.pointerField.reset();
     const characters = getLawCharacters(params.textScope);
 
     if (params.layoutMode === "lines") {
@@ -414,6 +463,16 @@ export class LawSketch {
       this.drawnCount = visibleCount;
     }
     p.image(this.layer, 0, 0);
+    this.updatePointerField(params);
+    drawDisplacedGlyphs(
+      p.drawingContext as CanvasRenderingContext2D,
+      this.glyphs,
+      visibleCount,
+      params,
+      p.width,
+      p.height,
+      this.pointerField,
+    );
     this.applyGrain(
       p.drawingContext as CanvasRenderingContext2D,
       params,

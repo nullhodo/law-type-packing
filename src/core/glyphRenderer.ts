@@ -5,6 +5,7 @@ import type {
   TextRole,
 } from "../types/sketch";
 import { createSeededRandom } from "../utils/random";
+import type { PointerField, Region } from "./pointerField";
 
 const GRAIN_TILE_SIZE = 256;
 let grainTile: HTMLCanvasElement | null = null;
@@ -48,7 +49,7 @@ function getVerticalRotation(character: string): number {
   return /[「」『』（）〔〕ー―]/.test(character) ? Math.PI / 2 : 0;
 }
 
-/** 指定した範囲の文字を描く。背景は塗らない */
+/** 指定した範囲の文字を描く。背景は塗らない。fieldを渡すと、ずれた文字の周りだけを描く */
 export function drawGlyphs(
   context: CanvasRenderingContext2D,
   glyphs: readonly PlacedGlyph[],
@@ -57,6 +58,7 @@ export function drawGlyphs(
   params: SketchParameters,
   width: number,
   height: number,
+  field?: PointerField,
 ): void {
   const { centerX, centerY, radius } = getCircle(
     width,
@@ -75,14 +77,22 @@ export function drawGlyphs(
   context.textBaseline = "alphabetic";
   for (let index = startIndex; index < endIndex; index++) {
     const glyph = glyphs[index];
+    const shiftedX = glyph.x + (field?.offsetX[index] ?? 0);
+    const shiftedY = glyph.y + (field?.offsetY[index] ?? 0);
+    if (
+      field?.region &&
+      !isNearRegion(shiftedX, shiftedY, glyph.size, field.region)
+    ) {
+      continue;
+    }
     const size = glyph.size * radius;
     if (size !== currentSize) {
       context.font = `${weight} ${size}px "${family}", serif`;
       currentSize = size;
     }
     context.fillStyle = colors[glyph.role];
-    const x = centerX + glyph.x * radius;
-    const y = centerY + glyph.y * radius;
+    const x = centerX + shiftedX * radius;
+    const y = centerY + shiftedY * radius;
     const rotation = isVertical
       ? getVerticalRotation(glyph.character)
       : glyph.rotation;
@@ -103,6 +113,64 @@ export function drawGlyphs(
       );
     }
   }
+  context.restore();
+}
+
+/** 文字が範囲にかかるかを調べる */
+function isNearRegion(
+  x: number,
+  y: number,
+  size: number,
+  { left, top, right, bottom }: Region,
+): boolean {
+  return (
+    x + size > left &&
+    x - size < right &&
+    y + size > top &&
+    y - size < bottom
+  );
+}
+
+/** 描いてある絵のうち、ずれた文字の周りだけを塗り直す */
+export function drawDisplacedGlyphs(
+  context: CanvasRenderingContext2D,
+  glyphs: readonly PlacedGlyph[],
+  visibleCount: number,
+  params: SketchParameters,
+  width: number,
+  height: number,
+  field: PointerField,
+): void {
+  if (!field.region) return;
+  const { centerX, centerY, radius } = getCircle(
+    width,
+    height,
+    params.circleScale,
+  );
+  const { left, top, right, bottom } = field.region;
+  const x = Math.floor(centerX + left * radius);
+  const y = Math.floor(centerY + top * radius);
+  context.save();
+  context.beginPath();
+  context.rect(
+    x,
+    y,
+    Math.ceil(centerX + right * radius) - x,
+    Math.ceil(centerY + bottom * radius) - y,
+  );
+  context.clip();
+  context.fillStyle = params.backgroundColorHex;
+  context.fillRect(0, 0, width, height);
+  drawGlyphs(
+    context,
+    glyphs,
+    0,
+    visibleCount,
+    params,
+    width,
+    height,
+    field,
+  );
   context.restore();
 }
 

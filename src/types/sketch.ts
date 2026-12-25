@@ -58,6 +58,9 @@ export interface SketchParameters {
   grainIntensity: number;
   revealEnabled: boolean;
   revealMs: number;
+  pointerEnabled: boolean;
+  pointerRadius: number;
+  pointerStrength: number;
   randomSeedValue: number;
 }
 

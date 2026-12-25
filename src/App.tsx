@@ -35,7 +35,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-zinc-950">
-      <div ref={containerRef} className="absolute inset-0" />
+      <div ref={containerRef} className="absolute inset-0 touch-none" />
       <ControlPanel controller={controller} />
       <RecordingOverlay
         onStopRecord={() => void controller.stopRecording()}
